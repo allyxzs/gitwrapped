@@ -21,7 +21,9 @@ def check(name, ok, extra=""):
     print(("PASS " if ok else "FAIL ") + name + (f" ({extra})" if extra and not ok else ""))
 
 
-PNG_1PX = base64.b64decode(
+# foto realista de demonstração (avatar público da allyxzs salvo no workspace)
+FOTO = pathlib.Path.home() / "workspace/profile-images/user-profile-reference.jpg"
+AVATAR_BYTES = FOTO.read_bytes() if FOTO.exists() else base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=")
 
 PERFIL = {"login": "allyxzs", "name": "Allyson Santos", "followers": 42,
@@ -49,7 +51,8 @@ REPOS = [
 def mock(route):
     u = route.request.url
     if "avatars.example" in u:
-        route.fulfill(status=200, content_type="image/png", body=PNG_1PX)
+        route.fulfill(status=200, content_type="image/jpeg", body=AVATAR_BYTES,
+                      headers={"Access-Control-Allow-Origin": "*"})
     elif "/users/naoexiste123" in u:
         route.fulfill(status=404, content_type="application/json", body='{"message":"Not Found"}')
     elif "/users/limitado" in u:
@@ -64,7 +67,7 @@ def mock(route):
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=str(CHROME))
-    page = browser.new_page(viewport={"width": 430, "height": 860})
+    page = browser.new_page(viewport={"width": 430, "height": 860}, locale="pt-BR")
     erros = []
     page.on("pageerror", lambda e: erros.append(str(e)))
     page.route("**://api.github.com/**", mock)
@@ -73,12 +76,19 @@ with sync_playwright() as pw:
     check("formulário inicial visível", page.is_visible("#form"))
     check("seletor de ano tem 2026 e 2015",
           page.evaluate("() => [...document.querySelectorAll('#year option')].map(o=>o.value).join(',')").find("2026") >= 0)
-    check("Lia tem 166px opacos", page.evaluate("() => window.__wrapped.liaPixels()") == 166)
+    check("sem Lia, com logo própria do GitWrapped",
+          page.evaluate("() => !document.body.innerHTML.toLowerCase().includes('lia') && !!document.querySelector('header .logo')"))
 
     page.click("#demo")
     page.wait_for_selector("#wrapped", state="visible")
     check("demo gera 6 telas", page.evaluate("() => window.__wrapped.total") == 6)
     check("capa mostra nome e ano", "Allyson Santos" in page.inner_text(".tela.ativa"))
+    page.wait_for_function("() => {const i=document.querySelector('.tela.ativa img.foto-central'); return i && i.complete && i.naturalWidth>50;}")
+    foto = page.evaluate("""() => {const i=document.querySelector('.tela.ativa img.foto-central');
+        const r=i.getBoundingClientRect(); return {src:i.src,w:r.width,h:r.height,nw:i.naturalWidth};}""")
+    check("foto do usuário no quadrado central da capa (s=512, quadrada, carregada)",
+          "s=512" in foto["src"] and abs(foto["w"]-foto["h"])<2 and foto["nw"]>50, str(foto))
+    page.wait_for_timeout(900)
     page.screenshot(path=str(ROOT / "assets/print-1-capa.png"))
 
     page.click("#avancar"); page.wait_for_timeout(1000)
@@ -104,6 +114,12 @@ with sync_playwright() as pw:
     check("card tem duas colunas + minutos + gênero",
           all(s in txt for s in ["Linguagens que mais usei", "Repositórios em destaque",
                                   "Minutos trabalhados", "Gênero favorito", "840", "@allyxzs"]), txt[:200])
+    page.wait_for_function("() => {const i=document.querySelector('#card img.foto-central'); return i && i.complete && i.naturalWidth>50;}")
+    foto_card = page.evaluate("""() => {const i=document.querySelector('#card img.foto-central');
+        const r=i.getBoundingClientRect(); return {src:i.src,w:r.width,h:r.height,nw:i.naturalWidth,co:i.crossOrigin};}""")
+    check("foto do usuário no quadrado central do card (s=512, quadrada, CORS)",
+          "s=512" in foto_card["src"] and abs(foto_card["w"]-foto_card["h"])<2
+          and foto_card["nw"]>50 and foto_card["co"]=="anonymous", str(foto_card))
     check("URL compartilhável atualizada", "user=allyxzs" in page.url and "year=2026" in page.url, page.url)
     page.screenshot(path=str(ROOT / "assets/print-3-card.png"))
 
@@ -118,6 +134,24 @@ with sync_playwright() as pw:
     page.click("#voltar"); page.wait_for_timeout(200)
     check("voltar funciona", page.evaluate("() => window.__wrapped.atual") == 4)
     check("sem erros JS no fluxo principal", not erros, "; ".join(erros))
+
+    # i18n: troca para EN com o wrapped aberto, card em inglês, depois ES e volta PT
+    page.click('.idiomas button[data-lang="en"]'); page.wait_for_timeout(400)
+    check("i18n EN: URL ?lang=en e navegação traduzida",
+          "lang=en" in page.url and "Next" in page.inner_text("#avancar"), page.url)
+    page.evaluate("() => window.__wrapped.mostrar(5)"); page.wait_for_timeout(700)
+    txt = page.inner_text("#card")
+    check("i18n EN: card final traduzido",
+          all(x in txt for x in ["Languages I used most", "Standout repositories",
+                                 "Minutes worked", "Favorite genre"]), txt[:200])
+    page.screenshot(path=str(ROOT / "assets/print-4-card-en.png"))
+    page.click('.idiomas button[data-lang="es"]'); page.wait_for_timeout(400)
+    txt = page.inner_text("#card")
+    check("i18n ES: card final traduzido",
+          "lang=es" in page.url and "Lenguajes que más usé" in txt and "Género favorito" in txt, txt[:200])
+    page.click('.idiomas button[data-lang="pt"]'); page.wait_for_timeout(400)
+    check("i18n PT: volta ao português",
+          "lang=pt" in page.url and "Gênero favorito" in page.inner_text("#card"))
 
     # mobile 390px sem overflow
     page.set_viewport_size({"width": 390, "height": 800})

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GitWrapped — sua retrospectiva do ano no GitHub</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect x=%272%27 y=%272%27 width=%2760%27 height=%2760%27 rx=%2716%27 fill=%27%23f2a0a5%27/%3E%3Cpath d=%27M26 20 L46 32 L26 44 Z%27 fill=%27%232a1214%27/%3E%3C/svg%3E">
 <meta name="description" content="Digite seu username do GitHub, escolha o ano e gere sua retrospectiva estilo Wrapped: linguagens, repositórios, minutos estimados e card compartilhável.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -18,9 +19,12 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 @keyframes deriva{from{transform:rotate(-3deg) scale(1)}to{transform:rotate(3deg) scale(1.12)}}
 main{overflow-x:clip;max-width:520px;margin:0 auto;padding:20px 16px 40px}
 header{display:flex;align-items:center;gap:12px;padding:8px 0 18px}
-header canvas{width:44px;height:44px;image-rendering:pixelated}
+header .logo{width:44px;height:44px;display:block}
 header .marca{font-weight:900;letter-spacing:-.02em;font-size:1.05rem}
 header .marca span{color:var(--rosa)}
+.idiomas{margin-left:auto;display:flex;gap:4px;background:rgba(20,17,20,.55);border:1px solid rgba(242,160,165,.4);border-radius:999px;padding:4px}
+.idiomas button{padding:6px 12px;font-size:.82rem;background:transparent;color:var(--rosa)}
+.idiomas button.ativo{background:var(--rosa);color:#2a1214}
 /* formulário */
 #inicio h1{font-size:clamp(2.2rem,9vw,3.4rem);line-height:1.02;font-weight:900;letter-spacing:-.03em}
 #inicio h1 em{font-style:normal;color:var(--rosa)}
@@ -85,7 +89,7 @@ ol.top li small{margin-left:auto;color:var(--salmao);font-size:.95rem;font-weigh
 #card .rodape small{color:var(--rosa);font-size:.82rem}
 #card .rodape strong{display:block;color:var(--rosa);font-size:1.7rem;margin-top:2px;overflow-wrap:anywhere}
 #card .assinatura{margin-top:22px;display:flex;align-items:center;gap:10px;color:var(--rosa);font-weight:900;letter-spacing:.06em;font-size:.85rem}
-#card .assinatura canvas{width:30px;height:30px;image-rendering:pixelated}
+#card .assinatura .logo{width:30px;height:30px;display:block}
 nav{display:flex;gap:12px;margin-top:22px}
 nav button{flex:1}
 #contador{text-align:center;color:#d9b8b3;font-size:.85rem;margin-top:12px}
@@ -96,22 +100,25 @@ nav button{flex:1}
 <div class="holo" aria-hidden="true"></div>
 <main>
 <header>
-<canvas id="liaTopo" width="16" height="16" aria-label="Mascote Lia"></canvas>
+<svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Logo do GitWrapped"><defs><linearGradient id="gwgTopo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb59e"/><stop offset="1" stop-color="#f2a0a5"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="16" fill="url(#gwgTopo)"/><path d="M26 20 L46 32 L26 44 Z" fill="#2a1214"/><path d="M48 10 l1.8 4.2 L54 16 l-4.2 1.8 L48 22 l-1.8-4.2 L42 16 l4.2-1.8 Z" fill="#fff5f2"/></svg>
 <div class="marca">Git<span>Wrapped</span></div>
+<div class="idiomas" role="group" aria-label="Idioma / Language / Idioma">
+<button type="button" data-lang="pt">PT</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="es">ES</button>
+</div>
 </header>
 
 <section id="inicio">
-<h1>Seu ano no GitHub, <em>em retrospectiva.</em></h1>
-<p class="sub">Digite seu username, escolha o ano e gere seu Wrapped: linguagens que você mais usou, repositórios em destaque, minutos estimados e um card pronto pra compartilhar.</p>
+<h1 id="titulo">Seu ano no GitHub, <em>em retrospectiva.</em></h1>
+<p class="sub" id="sub">Digite seu username, escolha o ano e gere seu Wrapped: linguagens que você mais usou, repositórios em destaque, minutos estimados e um card pronto pra compartilhar.</p>
 <form id="form">
-<div><label for="user">Username do GitHub</label><input id="user" name="user" placeholder="ex.: allyxzs" autocomplete="off" autocapitalize="none" required></div>
-<div><label for="year">Ano</label><select id="year" name="year"></select></div>
+<div><label for="user" id="rotuloUser">Username do GitHub</label><input id="user" name="user" placeholder="ex.: allyxzs" autocomplete="off" autocapitalize="none" required></div>
+<div><label for="year" id="rotuloAno">Ano</label><select id="year" name="year"></select></div>
 <button type="submit" id="gerar">Gerar meu GitWrapped ✨</button>
 <button type="button" class="secundario" id="demo">Ver exemplo: allyxzs em 2026</button>
 <div id="erro" role="alert"></div>
 <div id="carregando">Buscando seus dados públicos no GitHub…</div>
 </form>
-<p class="nota">Usa só dados públicos da API do GitHub, direto do seu navegador, sem login e sem token. O limite da API sem autenticação é de 60 requisições por hora por IP; se bater, é só esperar um pouco. “Minutos trabalhados” é uma estimativa a partir da atividade pública, não uma medição.</p>
+<p class="nota" id="nota">Usa só dados públicos da API do GitHub, direto do seu navegador, sem login e sem token. O limite da API sem autenticação é de 60 requisições por hora por IP; se bater, é só esperar um pouco. “Minutos trabalhados” é uma estimativa a partir da atividade pública, não uma medição.</p>
 </section>
 
 <section id="wrapped" aria-live="polite">
@@ -128,11 +135,106 @@ nav button{flex:1}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-/* mascote Lia (família Forge, 16x16, 166px opacos) */
-const LIA_COLORS={H:"#99293f",S:"#eaa886",E:"#2f6fd0",B:"#23232b",W:"#f5f5f5"};
-const LIA_MAP=["....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHSSSSSSSSHH..","..HSSSSSSSSSSH..","..HSSESSSSESSH..","..HSSSSSSSSSSH..","...SSSSSSSSSS...","...SSSSSSSSSS...","....HHHHHHHH....","...HHHHHHHHHH...","..HHHHBBBBHHHH..","..HHHBBBBBBHHH..","..HHBBBBBBBBHH..","...BBBBBBBBBB...","...WW......WW..."];
-function drawLia(c){const x=c.getContext("2d");x.clearRect(0,0,16,16);LIA_MAP.forEach((r,y)=>{for(let i=0;i<16;i++){const col=LIA_COLORS[r[i]];if(col){x.fillStyle=col;x.fillRect(i,y,1,1);}}});}
-drawLia($("liaTopo"));
+/* logo própria do GitWrapped (SVG inline, sem mascote) */
+function avatarGrande(url){if(!url)return url;return url+(url.includes("?")?"&":"?")+"s=512";}
+
+/* i18n: pt-BR, English, Español */
+const T={
+pt:{htmlLang:"pt-BR",docTitle:"GitWrapped — sua retrospectiva do ano no GitHub",
+ titulo:'Seu ano no GitHub, <em>em retrospectiva.</em>',
+ sub:"Digite seu username, escolha o ano e gere seu Wrapped: linguagens que você mais usou, repositórios em destaque, minutos estimados e um card pronto pra compartilhar.",
+ rotuloUser:"Username do GitHub",rotuloAno:"Ano",gerar:"Gerar meu GitWrapped ✨",demo:"Ver exemplo: allyxzs em 2026",
+ carregando:"Buscando seus dados públicos no GitHub…",
+ nota:'Usa só dados públicos da API do GitHub, direto do seu navegador, sem login e sem token. O limite da API sem autenticação é de 60 requisições por hora por IP; se bater, é só esperar um pouco. “Minutos trabalhados” é uma estimativa a partir da atividade pública, não uma medição.',
+ voltar:"← Voltar",avancar:"Avançar →",recomecar:"↺ Recomeçar",contador:"{a} de {b}",
+ fotoAlt:"Foto de {nome}",capaTitulo:'{nome},<br>esse foi o seu <em>{ano}</em> no GitHub.',
+ capaLegenda:"@{login} · {seg} seguidores · {total} repositórios públicos analisados.",
+ langKicker:"Linguagens que você mais usou",langTitulo:'Seu top 5 de <em>linguagens</em>',
+ repo1:"{n} repo",repoN:"{n} repos",semLangs:"Sem linguagens detectadas nos repos públicos desse ano.",
+ langLegenda:"Contagem pela linguagem principal dos repositórios com atividade em {ano}.",
+ reposKicker:"Repositórios em destaque",reposTitulo:'Onde você mais <em>brilhou</em>',
+ semRepos:"Sem repositórios públicos nesse ano.",
+ reposLegenda:"Ordenados por estrelas e tamanho, entre os repositórios com atividade em {ano}.",
+ tempoKicker:"Tempo de código",minutosTitulo:"minutos trabalhados*",
+ criados:"Repos criados em {ano}",ativos:"Repos com atividade",estrelas:"Estrelas recebidas",forks:"Forks recebidos",
+ estimativaNota:"*Estimativa: 90 min por repositório criado no ano + 30 min por repositório com push no ano. O GitHub não mede seu tempo; a gente estima com carinho.",
+ generoKicker:"Seu gênero favorito",generoLegenda:"Sua linguagem dominante em {ano} — o gênero que tocou no repeat o ano inteiro.",
+ cardKicker:"Seu card oficial",cardLangs:"Linguagens que mais usei",cardRepos:"Repositórios em destaque",
+ minutosCard:"Minutos trabalhados*",generoCard:"Gênero favorito",baixar:"Baixar card em PNG ⬇",copiar:"Copiar link",
+ copiado:"Link copiado ✓",copieBarra:"Copie da barra de endereço",cardNota:"*Minutos estimados a partir da atividade pública.",
+ codigo:"Código",
+ erro404:"Não achei esse username no GitHub. Confere a grafia e tenta de novo. 👀",
+ erroRate:"A API pública do GitHub bateu o limite de 60 requisições/hora sem login neste IP. Espera um pouquinho e tenta de novo. ⏳",
+ erroApi:"Algo deu errado buscando os dados ({msg}). Tenta de novo em instantes."},
+en:{htmlLang:"en",docTitle:"GitWrapped — your year on GitHub, in review",
+ titulo:'Your year on GitHub, <em>in review.</em>',
+ sub:"Type your username, pick a year and generate your Wrapped: your most-used languages, standout repositories, estimated minutes and a shareable card.",
+ rotuloUser:"GitHub username",rotuloAno:"Year",gerar:"Generate my GitWrapped ✨",demo:"See an example: allyxzs in 2026",
+ carregando:"Fetching your public GitHub data…",
+ nota:'Uses only public GitHub API data, straight from your browser, no login and no token. The unauthenticated API limit is 60 requests per hour per IP; if you hit it, just wait a bit. “Minutes worked” is an estimate from public activity, not a measurement.',
+ voltar:"← Back",avancar:"Next →",recomecar:"↺ Start over",contador:"{a} of {b}",
+ fotoAlt:"Photo of {nome}",capaTitulo:'{nome},<br>this was your <em>{ano}</em> on GitHub.',
+ capaLegenda:"@{login} · {seg} followers · {total} public repositories analyzed.",
+ langKicker:"Languages you used the most",langTitulo:'Your top 5 <em>languages</em>',
+ repo1:"{n} repo",repoN:"{n} repos",semLangs:"No languages detected in that year's public repos.",
+ langLegenda:"Counted by the main language of repositories active in {ano}.",
+ reposKicker:"Standout repositories",reposTitulo:'Where you <em>shone</em> the most',
+ semRepos:"No public repositories that year.",
+ reposLegenda:"Sorted by stars and size, among repositories active in {ano}.",
+ tempoKicker:"Coding time",minutosTitulo:"minutes worked*",
+ criados:"Repos created in {ano}",ativos:"Repos with activity",estrelas:"Stars received",forks:"Forks received",
+ estimativaNota:"*Estimate: 90 min per repository created that year + 30 min per repository pushed that year. GitHub doesn't measure your time; we estimate it with love.",
+ generoKicker:"Your favorite genre",generoLegenda:"Your dominant language in {ano} — the genre on repeat all year long.",
+ cardKicker:"Your official card",cardLangs:"Languages I used most",cardRepos:"Standout repositories",
+ minutosCard:"Minutes worked*",generoCard:"Favorite genre",baixar:"Download card as PNG ⬇",copiar:"Copy link",
+ copiado:"Link copied ✓",copieBarra:"Copy it from the address bar",cardNota:"*Minutes estimated from public activity.",
+ codigo:"Code",
+ erro404:"Couldn't find that username on GitHub. Check the spelling and try again. 👀",
+ erroRate:"The public GitHub API hit its 60 requests/hour unauthenticated limit for this IP. Wait a little and try again. ⏳",
+ erroApi:"Something went wrong fetching the data ({msg}). Try again in a moment."},
+es:{htmlLang:"es",docTitle:"GitWrapped — tu año en GitHub, en retrospectiva",
+ titulo:'Tu año en GitHub, <em>en retrospectiva.</em>',
+ sub:"Escribe tu username, elige el año y genera tu Wrapped: los lenguajes que más usaste, repositorios destacados, minutos estimados y una tarjeta lista para compartir.",
+ rotuloUser:"Username de GitHub",rotuloAno:"Año",gerar:"Generar mi GitWrapped ✨",demo:"Ver un ejemplo: allyxzs en 2026",
+ carregando:"Buscando tus datos públicos en GitHub…",
+ nota:'Usa solo datos públicos de la API de GitHub, directo desde tu navegador, sin login y sin token. El límite de la API sin autenticación es de 60 solicitudes por hora por IP; si lo alcanzas, espera un poco. “Minutos trabajados” es una estimación a partir de la actividad pública, no una medición.',
+ voltar:"← Volver",avancar:"Siguiente →",recomecar:"↺ Empezar de nuevo",contador:"{a} de {b}",
+ fotoAlt:"Foto de {nome}",capaTitulo:'{nome},<br>este fue tu <em>{ano}</em> en GitHub.',
+ capaLegenda:"@{login} · {seg} seguidores · {total} repositorios públicos analizados.",
+ langKicker:"Lenguajes que más usaste",langTitulo:'Tu top 5 de <em>lenguajes</em>',
+ repo1:"{n} repo",repoN:"{n} repos",semLangs:"Sin lenguajes detectados en los repos públicos de ese año.",
+ langLegenda:"Conteo por el lenguaje principal de los repositorios con actividad en {ano}.",
+ reposKicker:"Repositorios destacados",reposTitulo:'Donde más <em>brillaste</em>',
+ semRepos:"Sin repositorios públicos ese año.",
+ reposLegenda:"Ordenados por estrellas y tamaño, entre los repositorios con actividad en {ano}.",
+ tempoKicker:"Tiempo de código",minutosTitulo:"minutos trabajados*",
+ criados:"Repos creados en {ano}",ativos:"Repos con actividad",estrelas:"Estrellas recibidas",forks:"Forks recibidos",
+ estimativaNota:"*Estimación: 90 min por repositorio creado en el año + 30 min por repositorio con push en el año. GitHub no mide tu tiempo; lo estimamos con cariño.",
+ generoKicker:"Tu género favorito",generoLegenda:"Tu lenguaje dominante en {ano} — el género en repetición todo el año.",
+ cardKicker:"Tu tarjeta oficial",cardLangs:"Lenguajes que más usé",cardRepos:"Repositorios destacados",
+ minutosCard:"Minutos trabajados*",generoCard:"Género favorito",baixar:"Descargar tarjeta en PNG ⬇",copiar:"Copiar enlace",
+ copiado:"Enlace copiado ✓",copieBarra:"Cópialo de la barra de direcciones",cardNota:"*Minutos estimados a partir de la actividad pública.",
+ codigo:"Código",
+ erro404:"No encontré ese username en GitHub. Revisa la ortografía e inténtalo de nuevo. 👀",
+ erroRate:"La API pública de GitHub alcanzó el límite de 60 solicitudes/hora sin login en esta IP. Espera un poco e inténtalo de nuevo. ⏳",
+ erroApi:"Algo salió mal al buscar los datos ({msg}). Inténtalo de nuevo en un momento."}};
+let lang=(new URLSearchParams(location.search).get("lang")||navigator.language||"pt").slice(0,2).toLowerCase();
+if(!T[lang])lang="pt";
+function t(k,vars){let txt=T[lang][k]||T.pt[k]||k;if(vars)for(const[n,v]of Object.entries(vars))txt=txt.split("{"+n+"}").join(v);return txt;}
+function aplicarIdioma(){
+  document.documentElement.lang=t("htmlLang");document.title=t("docTitle");
+  $("titulo").innerHTML=t("titulo");$("sub").textContent=t("sub");
+  $("rotuloUser").textContent=t("rotuloUser");$("rotuloAno").textContent=t("rotuloAno");
+  $("gerar").textContent=t("gerar");$("demo").textContent=t("demo");
+  $("carregando").textContent=t("carregando");$("nota").textContent=t("nota");
+  $("voltar").textContent=t("voltar");
+  document.querySelectorAll(".idiomas button").forEach(b=>b.classList.toggle("ativo",b.dataset.lang===lang));
+}
+document.querySelectorAll(".idiomas button").forEach(b=>b.onclick=()=>{
+  lang=b.dataset.lang;aplicarIdioma();
+  const u=new URL(location.href);u.searchParams.set("lang",lang);history.replaceState(null,"",u);
+  if(dados&&$("wrapped").style.display==="block"){const i=atual;montarTelas(dados);mostrar(i);}
+});
 
 const ANO_ATUAL=new Date().getFullYear();
 const sel=$("year");
@@ -171,68 +273,68 @@ function estatisticas(perfil,repos,ano){
   const forks=repos.reduce((s,r)=>s+(r.forks_count||0),0);
   /* estimativa honesta: 90min por repo criado no ano + 30min por repo com push no ano */
   const minutos=criados.length*90+ativos.length*30;
-  const genero=topLangs.length?topLangs[0][0]:"Código";
+  const genero=topLangs.length?topLangs[0][0]:null;
   return{perfil,ano,total:repos.length,criados:criados.length,ativos:ativos.length,topLangs,topRepos,estrelas,forks,minutos,genero,seguidores:perfil.followers||0};
 }
-const fmt=n=>n.toLocaleString("pt-BR");
+const fmt=n=>n.toLocaleString(t("htmlLang"));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let atual=0,totalTelas=0,dados=null;
 
 function montarTelas(d){
   dados=d;
   const nome=esc(d.perfil.name||d.perfil.login);
+  const genero=esc(d.genero||t("codigo"));
   const maxLang=d.topLangs.length?d.topLangs[0][1]:1;
   const listaLangs=d.topLangs.length?d.topLangs.map(([l,n],i)=>
-    `<li><b>${i+1}</b>${esc(l)}<small>${n} repo${n>1?"s":""}</small></li><div class="barra"><i data-w="${Math.round(n/maxLang*100)}"></i></div>`).join("")
-    :`<li>Sem linguagens detectadas nos repos públicos desse ano.</li>`;
+    `<li><b>${i+1}</b>${esc(l)}<small>${t(n>1?"repoN":"repo1",{n})}</small></li><div class="barra"><i data-w="${Math.round(n/maxLang*100)}"></i></div>`).join("")
+    :`<li>${t("semLangs")}</li>`;
   const listaRepos=d.topRepos.length?d.topRepos.map((r,i)=>
     `<li><b>${i+1}</b>${esc(r.name)}<small>★ ${fmt(r.stargazers_count||0)}</small></li>`).join("")
-    :`<li>Sem repositórios públicos nesse ano.</li>`;
+    :`<li>${t("semRepos")}</li>`;
   const cardLangs=d.topLangs.map(([l],i)=>`<li>${i+1} ${esc(l)}</li>`).join("")||"<li>—</li>";
   const cardRepos=d.topRepos.map((r,i)=>`<li>${i+1} ${esc(r.name)}</li>`).join("")||"<li>—</li>";
   $("telas").innerHTML=`
-  <article class="tela"><img class="avatar" src="${esc(d.perfil.avatar_url)}" alt="Avatar de ${nome}">
+  <article class="tela"><img class="avatar foto-central" src="${esc(avatarGrande(d.perfil.avatar_url))}" alt="${t("fotoAlt",{nome})}" crossorigin="anonymous">
     <div class="kicker">GitWrapped ${d.ano}</div>
-    <h2>${nome},<br>esse foi o seu <em>${d.ano}</em> no GitHub.</h2>
-    <p class="legenda">@${esc(d.perfil.login)} · ${fmt(d.seguidores)} seguidores · ${fmt(d.total)} repositórios públicos analisados.</p></article>
-  <article class="tela"><div class="kicker">Linguagens que você mais usou</div>
-    <h2>Seu top 5 de <em>linguagens</em></h2><ol class="top">${listaLangs}</ol>
-    <p class="legenda">Contagem pela linguagem principal dos repositórios com atividade em ${d.ano}.</p></article>
-  <article class="tela"><div class="kicker">Repositórios em destaque</div>
-    <h2>Onde você mais <em>brilhou</em></h2><ol class="top">${listaRepos}</ol>
-    <p class="legenda">Ordenados por estrelas e tamanho, entre os repositórios com atividade em ${d.ano}.</p></article>
-  <article class="tela"><div class="kicker">Tempo de código</div>
+    <h2>${t("capaTitulo",{nome,ano:d.ano})}</h2>
+    <p class="legenda">${t("capaLegenda",{login:esc(d.perfil.login),seg:fmt(d.seguidores),total:fmt(d.total)})}</p></article>
+  <article class="tela"><div class="kicker">${t("langKicker")}</div>
+    <h2>${t("langTitulo")}</h2><ol class="top">${listaLangs}</ol>
+    <p class="legenda">${t("langLegenda",{ano:d.ano})}</p></article>
+  <article class="tela"><div class="kicker">${t("reposKicker")}</div>
+    <h2>${t("reposTitulo")}</h2><ol class="top">${listaRepos}</ol>
+    <p class="legenda">${t("reposLegenda",{ano:d.ano})}</p></article>
+  <article class="tela"><div class="kicker">${t("tempoKicker")}</div>
     <div class="gigante"><span class="conta" data-alvo="${d.minutos}">0</span></div>
-    <h2>minutos trabalhados*</h2>
+    <h2>${t("minutosTitulo")}</h2>
     <div class="grade">
-      <div><small>Repos criados em ${d.ano}</small><strong class="conta" data-alvo="${d.criados}">0</strong></div>
-      <div><small>Repos com atividade</small><strong class="conta" data-alvo="${d.ativos}">0</strong></div>
-      <div><small>Estrelas recebidas</small><strong class="conta" data-alvo="${d.estrelas}">0</strong></div>
-      <div><small>Forks recebidos</small><strong class="conta" data-alvo="${d.forks}">0</strong></div>
+      <div><small>${t("criados",{ano:d.ano})}</small><strong class="conta" data-alvo="${d.criados}">0</strong></div>
+      <div><small>${t("ativos")}</small><strong class="conta" data-alvo="${d.ativos}">0</strong></div>
+      <div><small>${t("estrelas")}</small><strong class="conta" data-alvo="${d.estrelas}">0</strong></div>
+      <div><small>${t("forks")}</small><strong class="conta" data-alvo="${d.forks}">0</strong></div>
     </div>
-    <p class="legenda">*Estimativa: 90 min por repositório criado no ano + 30 min por repositório com push no ano. O GitHub não mede seu tempo; a gente estima com carinho.</p></article>
-  <article class="tela"><div class="kicker">Seu gênero favorito</div>
-    <div class="gigante">${esc(d.genero)}</div>
-    <p class="legenda">Sua linguagem dominante em ${d.ano} — o gênero que tocou no repeat o ano inteiro.</p></article>
-  <article class="tela"><div class="kicker">Seu card oficial</div>
+    <p class="legenda">${t("estimativaNota")}</p></article>
+  <article class="tela"><div class="kicker">${t("generoKicker")}</div>
+    <div class="gigante">${genero}</div>
+    <p class="legenda">${t("generoLegenda",{ano:d.ano})}</p></article>
+  <article class="tela"><div class="kicker">${t("cardKicker")}</div>
     <div id="card">
-      <img src="${esc(d.perfil.avatar_url)}" alt="Avatar de ${nome}" crossorigin="anonymous">
+      <img class="foto-central" src="${esc(avatarGrande(d.perfil.avatar_url))}" alt="${t("fotoAlt",{nome})}" crossorigin="anonymous">
       <div class="cols">
-        <div><h3>Linguagens que mais usei</h3><ol>${cardLangs}</ol></div>
-        <div><h3>Repositórios em destaque</h3><ol>${cardRepos}</ol></div>
+        <div><h3>${t("cardLangs")}</h3><ol>${cardLangs}</ol></div>
+        <div><h3>${t("cardRepos")}</h3><ol>${cardRepos}</ol></div>
       </div>
       <div class="rodape">
-        <div><small>Minutos trabalhados*</small><strong>${fmt(d.minutos)}</strong></div>
-        <div><small>Gênero favorito</small><strong>${esc(d.genero)}</strong></div>
+        <div><small>${t("minutosCard")}</small><strong>${fmt(d.minutos)}</strong></div>
+        <div><small>${t("generoCard")}</small><strong>${genero}</strong></div>
       </div>
-      <div class="assinatura"><canvas id="liaCard" width="16" height="16"></canvas> GITWRAPPED ${d.ano} · @${esc(d.perfil.login)}</div>
+      <div class="assinatura"><svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Logo do GitWrapped"><defs><linearGradient id="gwgCard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb59e"/><stop offset="1" stop-color="#f2a0a5"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="16" fill="url(#gwgCard)"/><path d="M26 20 L46 32 L26 44 Z" fill="#2a1214"/><path d="M48 10 l1.8 4.2 L54 16 l-4.2 1.8 L48 22 l-1.8-4.2 L42 16 l4.2-1.8 Z" fill="#fff5f2"/></svg> GITWRAPPED ${d.ano} · @${esc(d.perfil.login)}</div>
     </div>
-    <nav><button type="button" id="baixar">Baixar card em PNG ⬇</button>
-    <button type="button" class="secundario" id="copiar">Copiar link</button></nav>
-    <p class="legenda">*Minutos estimados a partir da atividade pública.</p></article>`;
-  drawLia($("liaCard"));
+    <nav><button type="button" id="baixar">${t("baixar")}</button>
+    <button type="button" class="secundario" id="copiar">${t("copiar")}</button></nav>
+    <p class="legenda">${t("cardNota")}</p></article>`;
   $("baixar").onclick=baixarCard;
-  $("copiar").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("copiar").textContent="Link copiado ✓";}catch(e){$("copiar").textContent="Copie da barra de endereço";}};
+  $("copiar").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("copiar").textContent=t("copiado");}catch(e){$("copiar").textContent=t("copieBarra");}};
   totalTelas=document.querySelectorAll(".tela").length;
   $("progresso").innerHTML="<i><b></b></i>".repeat(totalTelas);
   mostrar(0);
@@ -245,9 +347,9 @@ function mostrar(i){
     t.classList.toggle("voltando",j===atual&&atual<anterior);
   });
   document.querySelectorAll("#progresso i b").forEach((b,j)=>b.style.width=j<=atual?"100%":"0");
-  $("contador").textContent=(atual+1)+" de "+totalTelas;
+  $("contador").textContent=t("contador",{a:atual+1,b:totalTelas});
   $("voltar").style.visibility=atual===0?"hidden":"visible";
-  $("avancar").textContent=atual===totalTelas-1?"↺ Recomeçar":"Avançar →";
+  $("avancar").textContent=atual===totalTelas-1?t("recomecar"):t("avancar");
   const tela=document.querySelectorAll(".tela")[atual];
   tela.querySelectorAll(".barra i").forEach(b=>requestAnimationFrame(()=>b.style.width=b.dataset.w+"%"));
   tela.querySelectorAll(".conta").forEach(el=>{
@@ -275,16 +377,16 @@ async function baixarCard(){
   const x=c.getContext("2d");
   const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#3a2b3d");g.addColorStop(.5,"#1b171b");g.addColorStop(1,"#2b1a24");
   x.fillStyle=g;x.fillRect(0,0,W,H);
-  try{const img=new Image();img.crossOrigin="anonymous";img.src=d.perfil.avatar_url;
+  try{const img=new Image();img.crossOrigin="anonymous";img.src=avatarGrande(d.perfil.avatar_url);
     await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;});
     x.drawImage(img,70,60,W-140,W-140);}catch(e){/* sem avatar, segue só com texto */}
   const rosa="#f2a0a5";x.fillStyle=rosa;
   const col=(titulo,itens,cx)=>{x.font="600 30px system-ui";x.fillText(titulo,cx,900);
     x.font="800 36px system-ui";itens.forEach((t,i)=>x.fillText((i+1)+" "+String(t).slice(0,18),cx,955+i*52));};
-  col("Linguagens que mais usei",d.topLangs.map(l=>l[0]),70);
-  col("Repositórios em destaque",d.topRepos.map(r=>r.name),480);
-  x.font="600 30px system-ui";x.fillText("Minutos trabalhados*",70,1280);x.fillText("Gênero favorito",480,1280);
-  x.font="900 64px system-ui";x.fillText(fmt(d.minutos),70,1355);x.fillText(String(d.genero).slice(0,14),480,1355);
+  col(t("cardLangs"),d.topLangs.map(l=>l[0]),70);
+  col(t("cardRepos"),d.topRepos.map(r=>r.name),480);
+  x.font="600 30px system-ui";x.fillText(t("minutosCard"),70,1280);x.fillText(t("generoCard"),480,1280);
+  x.font="900 64px system-ui";x.fillText(fmt(d.minutos),70,1355);x.fillText(String(d.genero||t("codigo")).slice(0,14),480,1355);
   x.font="900 32px system-ui";x.fillText("GITWRAPPED "+d.ano+" · @"+d.perfil.login,70,1440);
   const a=document.createElement("a");a.download="gitwrapped-"+d.perfil.login+"-"+d.ano+".png";
   a.href=c.toDataURL("image/png");a.click();
@@ -296,11 +398,11 @@ async function gerar(user,ano){
     const{perfil,repos}=await coletar(user);
     montarTelas(estatisticas(perfil,repos,ano));
     $("inicio").style.display="none";$("wrapped").style.display="block";
-    history.replaceState(null,"","?user="+encodeURIComponent(perfil.login)+"&year="+ano);
+    history.replaceState(null,"","?user="+encodeURIComponent(perfil.login)+"&year="+ano+"&lang="+lang);
   }catch(e){
-    const msg=e.message==="nao-encontrado"?"Não achei esse username no GitHub. Confere a grafia e tenta de novo. 👀"
-      :e.message==="rate-limit"?"A API pública do GitHub bateu o limite de 60 requisições/hora sem login neste IP. Espera um pouquinho e tenta de novo. ⏳"
-      :"Algo deu errado buscando os dados ("+e.message+"). Tenta de novo em instantes.";
+    const msg=e.message==="nao-encontrado"?t("erro404")
+      :e.message==="rate-limit"?t("erroRate")
+      :t("erroApi",{msg:e.message});
     $("erro").textContent=msg;$("erro").style.display="block";
   }finally{$("carregando").style.display="none";$("gerar").disabled=false;}
 }
@@ -313,9 +415,10 @@ document.addEventListener("pointermove",e=>{
   if(card&&$("wrapped").style.display==="block")
     card.style.transform="rotateY("+(dx*7)+"deg) rotateX("+(-dy*7)+"deg)";
 });
+aplicarIdioma();
 const q=new URLSearchParams(location.search);
 if(q.get("user")){$("user").value=q.get("user");if(q.get("year"))sel.value=q.get("year");gerar(q.get("user"),+sel.value);}
-window.__wrapped={estatisticas,liaPixels:()=>LIA_MAP.join("").split("").filter(ch=>ch!==".").length,get atual(){return atual},get total(){return totalTelas},mostrar};
+window.__wrapped={estatisticas,avatarGrande,get atual(){return atual},get total(){return totalTelas},mostrar};
 </script>
 </body>
 </html>
