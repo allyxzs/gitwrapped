@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitWrapped — sua retrospectiva do ano no GitHub</title>
+<meta name="description" content="Digite seu username do GitHub, escolha o ano e gere sua retrospectiva estilo Wrapped: linguagens, repositórios, minutos estimados e card compartilhável.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--rosa:#f2a0a5;--salmao:#ffb59e;--fundo:#141114;--texto:#fff5f2}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--texto);min-height:100dvh;overflow-x:hidden}
+.holo{position:fixed;inset:-20%;z-index:-1;background:
+ radial-gradient(60% 50% at 20% 15%,rgba(64,224,160,.55),transparent 60%),
+ radial-gradient(55% 45% at 85% 10%,rgba(90,140,255,.5),transparent 60%),
+ radial-gradient(65% 55% at 80% 85%,rgba(255,90,160,.55),transparent 60%),
+ radial-gradient(50% 45% at 15% 90%,rgba(255,190,80,.45),transparent 60%),#141114;
+ filter:blur(40px) saturate(1.4);animation:deriva 16s ease-in-out infinite alternate}
+@keyframes deriva{from{transform:rotate(-3deg) scale(1)}to{transform:rotate(3deg) scale(1.12)}}
+main{overflow-x:clip;max-width:520px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;align-items:center;gap:12px;padding:8px 0 18px}
+header canvas{width:44px;height:44px;image-rendering:pixelated}
+header .marca{font-weight:900;letter-spacing:-.02em;font-size:1.05rem}
+header .marca span{color:var(--rosa)}
+/* formulário */
+#inicio h1{font-size:clamp(2.2rem,9vw,3.4rem);line-height:1.02;font-weight:900;letter-spacing:-.03em}
+#inicio h1 em{font-style:normal;color:var(--rosa)}
+#inicio p.sub{color:#f6cfc9;margin:14px 0 26px;font-size:1.05rem;line-height:1.45}
+form{display:grid;gap:12px}
+label{font-size:.85rem;font-weight:700;color:var(--salmao);text-transform:uppercase;letter-spacing:.08em}
+input,select{width:100%;padding:15px 16px;border-radius:14px;border:2px solid rgba(242,160,165,.45);background:rgba(20,17,20,.72);color:var(--texto);font-size:1.05rem}
+input:focus,select:focus{outline:3px solid rgba(242,160,165,.5);border-color:var(--rosa)}
+button{cursor:pointer;border:0;border-radius:999px;font-weight:900;font-size:1.05rem;padding:16px 22px;background:var(--rosa);color:#2a1214;transition:transform .15s}
+button:hover{transform:scale(1.03)}button:active{transform:scale(.98)}
+button.secundario{background:transparent;color:var(--rosa);border:2px solid var(--rosa)}
+#erro{display:none;background:rgba(120,20,35,.85);border:1px solid #ff8fa0;color:#ffe3e7;padding:14px 16px;border-radius:14px;line-height:1.45}
+#carregando{display:none;text-align:center;padding:26px 0;color:var(--salmao);font-weight:700}
+.nota{font-size:.85rem;color:#d9b8b3;line-height:1.5;margin-top:18px}
+/* wrapped */
+#wrapped{display:none}
+#progresso{display:flex;gap:6px;margin-bottom:16px}
+#progresso i{flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden;position:relative}
+#progresso i b{position:absolute;inset:0;width:0;background:var(--rosa);border-radius:99px;transition:width .4s}
+.tela{display:none;min-height:62dvh;flex-direction:column;justify-content:center;perspective:900px}
+.tela.ativa{display:flex;animation:entra .55s cubic-bezier(.22,1.36,.36,1) both}
+.tela.ativa.voltando{animation-name:entraVolta}
+@keyframes entra{from{opacity:0;transform:translateX(70px) rotateY(-9deg) scale(.96)}to{opacity:1;transform:none}}
+@keyframes entraVolta{from{opacity:0;transform:translateX(-70px) rotateY(9deg) scale(.96)}to{opacity:1;transform:none}}
+.tela.ativa>*{animation:cascata .6s cubic-bezier(.22,1.2,.36,1) both}
+.tela.ativa>*:nth-child(1){animation-delay:.02s}.tela.ativa>*:nth-child(2){animation-delay:.09s}
+.tela.ativa>*:nth-child(3){animation-delay:.16s}.tela.ativa>*:nth-child(4){animation-delay:.23s}
+.tela.ativa>*:nth-child(5){animation-delay:.3s}.tela.ativa>*:nth-child(6){animation-delay:.37s}
+@keyframes cascata{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+ol.top li{animation:cascata .55s cubic-bezier(.22,1.2,.36,1) both}
+ol.top li:nth-child(1){animation-delay:.1s}ol.top li:nth-child(3){animation-delay:.2s}
+ol.top li:nth-child(5){animation-delay:.3s}ol.top li:nth-child(7){animation-delay:.4s}
+ol.top li:nth-child(9){animation-delay:.5s}
+.avatar{animation:flutua 3.2s ease-in-out infinite}
+@keyframes flutua{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-9px) rotate(1deg)}}
+#card{transition:transform .25s ease;transform-style:preserve-3d;will-change:transform}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.kicker{color:var(--salmao);font-weight:800;text-transform:uppercase;letter-spacing:.14em;font-size:.8rem;margin-bottom:12px}
+.tela h2{font-size:clamp(2rem,8.5vw,3.1rem);font-weight:900;line-height:1.05;letter-spacing:-.03em}
+.tela h2 em{font-style:normal;color:var(--rosa)}
+.gigante{font-size:clamp(3.4rem,17vw,6rem);font-weight:900;color:var(--rosa);letter-spacing:-.04em;line-height:1}
+.legenda{color:#f6cfc9;line-height:1.55;margin-top:14px;font-size:1rem}
+.avatar{width:min(62vw,260px);aspect-ratio:1;object-fit:cover;border-radius:18px;margin:0 auto 20px;display:block;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+ol.top{list-style:none;margin-top:18px;display:grid;gap:10px}
+ol.top li{display:flex;align-items:baseline;gap:14px;font-size:clamp(1.25rem,5.5vw,1.7rem);font-weight:800}
+ol.top li b{color:var(--rosa);min-width:1.4em}
+ol.top li small{margin-left:auto;color:var(--salmao);font-size:.95rem;font-weight:700;white-space:nowrap}
+.barra{height:10px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden;margin:-4px 0 4px 2.2em}
+.barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--salmao),var(--rosa));border-radius:99px;transition:width .9s ease}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
+.grade div{background:rgba(20,17,20,.55);border:1px solid rgba(242,160,165,.35);border-radius:16px;padding:16px}
+.grade small{color:var(--salmao);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.72rem}
+.grade strong{display:block;font-size:1.9rem;color:var(--rosa);margin-top:4px}
+/* card final estilo referência */
+#card{background:#1b171b;border-radius:22px;padding:22px 20px 18px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+#card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+#card .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}
+#card h3{color:var(--rosa);font-size:.82rem;font-weight:600;margin-bottom:10px}
+#card ol{list-style:none;display:grid;gap:7px}
+#card li{color:var(--rosa);font-weight:800;font-size:.98rem;overflow-wrap:anywhere}
+#card .rodape{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
+#card .rodape small{color:var(--rosa);font-size:.82rem}
+#card .rodape strong{display:block;color:var(--rosa);font-size:1.7rem;margin-top:2px;overflow-wrap:anywhere}
+#card .assinatura{margin-top:22px;display:flex;align-items:center;gap:10px;color:var(--rosa);font-weight:900;letter-spacing:.06em;font-size:.85rem}
+#card .assinatura canvas{width:30px;height:30px;image-rendering:pixelated}
+nav{display:flex;gap:12px;margin-top:22px}
+nav button{flex:1}
+#contador{text-align:center;color:#d9b8b3;font-size:.85rem;margin-top:12px}
+@media(max-width:420px){#card li{font-size:.88rem}.grade strong{font-size:1.55rem}}
+</style>
+</head>
+<body>
+<div class="holo" aria-hidden="true"></div>
+<main>
+<header>
+<canvas id="liaTopo" width="16" height="16" aria-label="Mascote Lia"></canvas>
+<div class="marca">Git<span>Wrapped</span></div>
+</header>
+
+<section id="inicio">
+<h1>Seu ano no GitHub, <em>em retrospectiva.</em></h1>
+<p class="sub">Digite seu username, escolha o ano e gere seu Wrapped: linguagens que você mais usou, repositórios em destaque, minutos estimados e um card pronto pra compartilhar.</p>
+<form id="form">
+<div><label for="user">Username do GitHub</label><input id="user" name="user" placeholder="ex.: allyxzs" autocomplete="off" autocapitalize="none" required></div>
+<div><label for="year">Ano</label><select id="year" name="year"></select></div>
+<button type="submit" id="gerar">Gerar meu GitWrapped ✨</button>
+<button type="button" class="secundario" id="demo">Ver exemplo: allyxzs em 2026</button>
+<div id="erro" role="alert"></div>
+<div id="carregando">Buscando seus dados públicos no GitHub…</div>
+</form>
+<p class="nota">Usa só dados públicos da API do GitHub, direto do seu navegador, sem login e sem token. O limite da API sem autenticação é de 60 requisições por hora por IP; se bater, é só esperar um pouco. “Minutos trabalhados” é uma estimativa a partir da atividade pública, não uma medição.</p>
+</section>
+
+<section id="wrapped" aria-live="polite">
+<div id="progresso"></div>
+<div id="telas"></div>
+<nav>
+<button type="button" class="secundario" id="voltar">← Voltar</button>
+<button type="button" id="avancar">Avançar →</button>
+</nav>
+<div id="contador"></div>
+</section>
+</main>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+/* mascote Lia (família Forge, 16x16, 166px opacos) */
+const LIA_COLORS={H:"#99293f",S:"#eaa886",E:"#2f6fd0",B:"#23232b",W:"#f5f5f5"};
+const LIA_MAP=["....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHSSSSSSSSHH..","..HSSSSSSSSSSH..","..HSSESSSSESSH..","..HSSSSSSSSSSH..","...SSSSSSSSSS...","...SSSSSSSSSS...","....HHHHHHHH....","...HHHHHHHHHH...","..HHHHBBBBHHHH..","..HHHBBBBBBHHH..","..HHBBBBBBBBHH..","...BBBBBBBBBB...","...WW......WW..."];
+function drawLia(c){const x=c.getContext("2d");x.clearRect(0,0,16,16);LIA_MAP.forEach((r,y)=>{for(let i=0;i<16;i++){const col=LIA_COLORS[r[i]];if(col){x.fillStyle=col;x.fillRect(i,y,1,1);}}});}
+drawLia($("liaTopo"));
+
+const ANO_ATUAL=new Date().getFullYear();
+const sel=$("year");
+for(let a=Math.max(ANO_ATUAL,2026);a>=2015;a--){const o=document.createElement("option");o.value=a;o.textContent=a;sel.appendChild(o);}
+sel.value=String(Math.min(ANO_ATUAL,2026));
+
+const cache=new Map();
+async function api(path){
+  if(cache.has(path))return cache.get(path);
+  const r=await fetch("https://api.github.com"+path,{headers:{Accept:"application/vnd.github+json"}});
+  if(r.status===404)throw new Error("nao-encontrado");
+  if(r.status===403||r.status===429)throw new Error("rate-limit");
+  if(!r.ok)throw new Error("api-"+r.status);
+  const j=await r.json();cache.set(path,j);return j;
+}
+async function coletar(user){
+  const perfil=await api("/users/"+encodeURIComponent(user));
+  let repos=[];
+  for(let p=1;p<=3;p++){
+    const lote=await api("/users/"+encodeURIComponent(user)+"/repos?per_page=100&page="+p+"&sort=pushed&direction=desc");
+    repos=repos.concat(lote);
+    if(lote.length<100)break;
+  }
+  return{perfil,repos,truncado:repos.length>=300};
+}
+function estatisticas(perfil,repos,ano){
+  const doAno=r=>r.created_at&&r.created_at.startsWith(ano+"-");
+  const ativo=r=>r.pushed_at&&r.pushed_at.startsWith(ano+"-");
+  const criados=repos.filter(doAno),ativos=repos.filter(ativo);
+  const base=ativos.length?ativos:repos;
+  const langs={};
+  base.forEach(r=>{if(r.language)langs[r.language]=(langs[r.language]||0)+1;});
+  const topLangs=Object.entries(langs).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const topRepos=[...base].sort((a,b)=>(b.stargazers_count-a.stargazers_count)||(b.size-a.size)).slice(0,5);
+  const estrelas=repos.reduce((s,r)=>s+(r.stargazers_count||0),0);
+  const forks=repos.reduce((s,r)=>s+(r.forks_count||0),0);
+  /* estimativa honesta: 90min por repo criado no ano + 30min por repo com push no ano */
+  const minutos=criados.length*90+ativos.length*30;
+  const genero=topLangs.length?topLangs[0][0]:"Código";
+  return{perfil,ano,total:repos.length,criados:criados.length,ativos:ativos.length,topLangs,topRepos,estrelas,forks,minutos,genero,seguidores:perfil.followers||0};
+}
+const fmt=n=>n.toLocaleString("pt-BR");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let atual=0,totalTelas=0,dados=null;
+
+function montarTelas(d){
+  dados=d;
+  const nome=esc(d.perfil.name||d.perfil.login);
+  const maxLang=d.topLangs.length?d.topLangs[0][1]:1;
+  const listaLangs=d.topLangs.length?d.topLangs.map(([l,n],i)=>
+    `<li><b>${i+1}</b>${esc(l)}<small>${n} repo${n>1?"s":""}</small></li><div class="barra"><i data-w="${Math.round(n/maxLang*100)}"></i></div>`).join("")
+    :`<li>Sem linguagens detectadas nos repos públicos desse ano.</li>`;
+  const listaRepos=d.topRepos.length?d.topRepos.map((r,i)=>
+    `<li><b>${i+1}</b>${esc(r.name)}<small>★ ${fmt(r.stargazers_count||0)}</small></li>`).join("")
+    :`<li>Sem repositórios públicos nesse ano.</li>`;
+  const cardLangs=d.topLangs.map(([l],i)=>`<li>${i+1} ${esc(l)}</li>`).join("")||"<li>—</li>";
+  const cardRepos=d.topRepos.map((r,i)=>`<li>${i+1} ${esc(r.name)}</li>`).join("")||"<li>—</li>";
+  $("telas").innerHTML=`
+  <article class="tela"><img class="avatar" src="${esc(d.perfil.avatar_url)}" alt="Avatar de ${nome}">
+    <div class="kicker">GitWrapped ${d.ano}</div>
+    <h2>${nome},<br>esse foi o seu <em>${d.ano}</em> no GitHub.</h2>
+    <p class="legenda">@${esc(d.perfil.login)} · ${fmt(d.seguidores)} seguidores · ${fmt(d.total)} repositórios públicos analisados.</p></article>
+  <article class="tela"><div class="kicker">Linguagens que você mais usou</div>
+    <h2>Seu top 5 de <em>linguagens</em></h2><ol class="top">${listaLangs}</ol>
+    <p class="legenda">Contagem pela linguagem principal dos repositórios com atividade em ${d.ano}.</p></article>
+  <article class="tela"><div class="kicker">Repositórios em destaque</div>
+    <h2>Onde você mais <em>brilhou</em></h2><ol class="top">${listaRepos}</ol>
+    <p class="legenda">Ordenados por estrelas e tamanho, entre os repositórios com atividade em ${d.ano}.</p></article>
+  <article class="tela"><div class="kicker">Tempo de código</div>
+    <div class="gigante"><span class="conta" data-alvo="${d.minutos}">0</span></div>
+    <h2>minutos trabalhados*</h2>
+    <div class="grade">
+      <div><small>Repos criados em ${d.ano}</small><strong class="conta" data-alvo="${d.criados}">0</strong></div>
+      <div><small>Repos com atividade</small><strong class="conta" data-alvo="${d.ativos}">0</strong></div>
+      <div><small>Estrelas recebidas</small><strong class="conta" data-alvo="${d.estrelas}">0</strong></div>
+      <div><small>Forks recebidos</small><strong class="conta" data-alvo="${d.forks}">0</strong></div>
+    </div>
+    <p class="legenda">*Estimativa: 90 min por repositório criado no ano + 30 min por repositório com push no ano. O GitHub não mede seu tempo; a gente estima com carinho.</p></article>
+  <article class="tela"><div class="kicker">Seu gênero favorito</div>
+    <div class="gigante">${esc(d.genero)}</div>
+    <p class="legenda">Sua linguagem dominante em ${d.ano} — o gênero que tocou no repeat o ano inteiro.</p></article>
+  <article class="tela"><div class="kicker">Seu card oficial</div>
+    <div id="card">
+      <img src="${esc(d.perfil.avatar_url)}" alt="Avatar de ${nome}" crossorigin="anonymous">
+      <div class="cols">
+        <div><h3>Linguagens que mais usei</h3><ol>${cardLangs}</ol></div>
+        <div><h3>Repositórios em destaque</h3><ol>${cardRepos}</ol></div>
+      </div>
+      <div class="rodape">
+        <div><small>Minutos trabalhados*</small><strong>${fmt(d.minutos)}</strong></div>
+        <div><small>Gênero favorito</small><strong>${esc(d.genero)}</strong></div>
+      </div>
+      <div class="assinatura"><canvas id="liaCard" width="16" height="16"></canvas> GITWRAPPED ${d.ano} · @${esc(d.perfil.login)}</div>
+    </div>
+    <nav><button type="button" id="baixar">Baixar card em PNG ⬇</button>
+    <button type="button" class="secundario" id="copiar">Copiar link</button></nav>
+    <p class="legenda">*Minutos estimados a partir da atividade pública.</p></article>`;
+  drawLia($("liaCard"));
+  $("baixar").onclick=baixarCard;
+  $("copiar").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("copiar").textContent="Link copiado ✓";}catch(e){$("copiar").textContent="Copie da barra de endereço";}};
+  totalTelas=document.querySelectorAll(".tela").length;
+  $("progresso").innerHTML="<i><b></b></i>".repeat(totalTelas);
+  mostrar(0);
+}
+function mostrar(i){
+  const anterior=atual;
+  atual=Math.max(0,Math.min(i,totalTelas-1));
+  document.querySelectorAll(".tela").forEach((t,j)=>{
+    t.classList.toggle("ativa",j===atual);
+    t.classList.toggle("voltando",j===atual&&atual<anterior);
+  });
+  document.querySelectorAll("#progresso i b").forEach((b,j)=>b.style.width=j<=atual?"100%":"0");
+  $("contador").textContent=(atual+1)+" de "+totalTelas;
+  $("voltar").style.visibility=atual===0?"hidden":"visible";
+  $("avancar").textContent=atual===totalTelas-1?"↺ Recomeçar":"Avançar →";
+  const tela=document.querySelectorAll(".tela")[atual];
+  tela.querySelectorAll(".barra i").forEach(b=>requestAnimationFrame(()=>b.style.width=b.dataset.w+"%"));
+  tela.querySelectorAll(".conta").forEach(el=>{
+    const alvo=+el.dataset.alvo,t0=performance.now();
+    (function passo(t){const p=Math.min(1,(t-t0)/1100);el.textContent=fmt(Math.round(alvo*(1-Math.pow(1-p,3))));if(p<1)requestAnimationFrame(passo);})(t0);
+  });
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$("avancar").onclick=()=>mostrar(atual===totalTelas-1?0:atual+1);
+$("voltar").onclick=()=>mostrar(atual-1);
+document.addEventListener("keydown",e=>{
+  if($("wrapped").style.display!=="block")return;
+  if(e.key==="ArrowRight"||e.key===" ")mostrar(atual===totalTelas-1?0:atual+1);
+  if(e.key==="ArrowLeft")mostrar(atual-1);
+});
+let toqueX=null;
+$("wrapped").addEventListener("touchstart",e=>toqueX=e.touches[0].clientX,{passive:true});
+$("wrapped").addEventListener("touchend",e=>{
+  if(toqueX===null)return;const dx=e.changedTouches[0].clientX-toqueX;toqueX=null;
+  if(dx<-50)mostrar(atual===totalTelas-1?0:atual+1);else if(dx>50)mostrar(atual-1);
+},{passive:true});
+
+async function baixarCard(){
+  const d=dados,W=900,H=1500,c=document.createElement("canvas");c.width=W;c.height=H;
+  const x=c.getContext("2d");
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#3a2b3d");g.addColorStop(.5,"#1b171b");g.addColorStop(1,"#2b1a24");
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  try{const img=new Image();img.crossOrigin="anonymous";img.src=d.perfil.avatar_url;
+    await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;});
+    x.drawImage(img,70,60,W-140,W-140);}catch(e){/* sem avatar, segue só com texto */}
+  const rosa="#f2a0a5";x.fillStyle=rosa;
+  const col=(titulo,itens,cx)=>{x.font="600 30px system-ui";x.fillText(titulo,cx,900);
+    x.font="800 36px system-ui";itens.forEach((t,i)=>x.fillText((i+1)+" "+String(t).slice(0,18),cx,955+i*52));};
+  col("Linguagens que mais usei",d.topLangs.map(l=>l[0]),70);
+  col("Repositórios em destaque",d.topRepos.map(r=>r.name),480);
+  x.font="600 30px system-ui";x.fillText("Minutos trabalhados*",70,1280);x.fillText("Gênero favorito",480,1280);
+  x.font="900 64px system-ui";x.fillText(fmt(d.minutos),70,1355);x.fillText(String(d.genero).slice(0,14),480,1355);
+  x.font="900 32px system-ui";x.fillText("GITWRAPPED "+d.ano+" · @"+d.perfil.login,70,1440);
+  const a=document.createElement("a");a.download="gitwrapped-"+d.perfil.login+"-"+d.ano+".png";
+  a.href=c.toDataURL("image/png");a.click();
+}
+
+async function gerar(user,ano){
+  $("erro").style.display="none";$("carregando").style.display="block";$("gerar").disabled=true;
+  try{
+    const{perfil,repos}=await coletar(user);
+    montarTelas(estatisticas(perfil,repos,ano));
+    $("inicio").style.display="none";$("wrapped").style.display="block";
+    history.replaceState(null,"","?user="+encodeURIComponent(perfil.login)+"&year="+ano);
+  }catch(e){
+    const msg=e.message==="nao-encontrado"?"Não achei esse username no GitHub. Confere a grafia e tenta de novo. 👀"
+      :e.message==="rate-limit"?"A API pública do GitHub bateu o limite de 60 requisições/hora sem login neste IP. Espera um pouquinho e tenta de novo. ⏳"
+      :"Algo deu errado buscando os dados ("+e.message+"). Tenta de novo em instantes.";
+    $("erro").textContent=msg;$("erro").style.display="block";
+  }finally{$("carregando").style.display="none";$("gerar").disabled=false;}
+}
+$("form").addEventListener("submit",e=>{e.preventDefault();gerar($("user").value.trim().replace(/^@/,""),+$("year").value);});
+$("demo").onclick=()=>{$("user").value="allyxzs";sel.value="2026";gerar("allyxzs",2026);};
+document.addEventListener("pointermove",e=>{
+  const dx=e.clientX/innerWidth-.5,dy=e.clientY/innerHeight-.5;
+  document.querySelector(".holo").style.translate=(-dx*26)+"px "+(-dy*26)+"px";
+  const card=$("card");
+  if(card&&$("wrapped").style.display==="block")
+    card.style.transform="rotateY("+(dx*7)+"deg) rotateX("+(-dy*7)+"deg)";
+});
+const q=new URLSearchParams(location.search);
+if(q.get("user")){$("user").value=q.get("user");if(q.get("year"))sel.value=q.get("year");gerar(q.get("user"),+sel.value);}
+window.__wrapped={estatisticas,liaPixels:()=>LIA_MAP.join("").split("").filter(ch=>ch!==".").length,get atual(){return atual},get total(){return totalTelas},mostrar};
+</script>
+</body>
+</html>
