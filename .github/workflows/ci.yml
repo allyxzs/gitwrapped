@@ -1,0 +1,13 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Smoke check
+        run: |
+          test -f index.html
+          grep -q "GitWrapped" index.html
+          grep -q "api.github.com" index.html
+          echo "GitWrapped OK"
