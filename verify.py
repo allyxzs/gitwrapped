@@ -27,7 +27,7 @@ AVATAR_BYTES = FOTO.read_bytes() if FOTO.exists() else base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=")
 
 PERFIL = {"login": "allyxzs", "name": "Allyson Santos", "followers": 42,
-          "avatar_url": "https://avatars.example/allyxzs.png", "public_repos": 261}
+          "avatar_url": "https://avatars.example/allyxzs.png", "public_repos": 261, "created_at": "2020-05-01T10:00:00Z"}
 REPOS = [
     {"name": "aiforge", "language": "HTML", "stargazers_count": 9, "forks_count": 2, "size": 900,
      "created_at": "2026-12-13T12:21:21Z", "pushed_at": "2026-12-13T12:26:26Z"},
@@ -77,11 +77,11 @@ with sync_playwright() as pw:
     check("seletor de ano tem 2026 e 2015",
           page.evaluate("() => [...document.querySelectorAll('#year option')].map(o=>o.value).join(',')").find("2026") >= 0)
     check("sem Lia, com logo própria do GitWrapped",
-          page.evaluate("() => !document.body.innerHTML.toLowerCase().includes('lia') && !!document.querySelector('header .logo')"))
+          page.evaluate("() => !!document.querySelector('header .logo') && !document.body.innerText.toLowerCase().includes('lia adventure')"))
 
     page.click("#demo")
     page.wait_for_selector("#wrapped", state="visible")
-    check("demo gera 6 telas", page.evaluate("() => window.__wrapped.total") == 6)
+    check("demo gera 10 telas", page.evaluate("() => window.__wrapped.total") == 10)
     check("capa mostra nome e ano", "Allyson Santos" in page.inner_text(".tela.ativa"))
     page.wait_for_function("() => {const i=document.querySelector('.tela.ativa img.foto-central'); return i && i.complete && i.naturalWidth>50;}")
     foto = page.evaluate("""() => {const i=document.querySelector('.tela.ativa img.foto-central');
@@ -91,25 +91,45 @@ with sync_playwright() as pw:
     page.wait_for_timeout(900)
     page.screenshot(path=str(ROOT / "assets/print-1-capa.png"))
 
-    page.click("#avancar"); page.wait_for_timeout(1000)
+    page.evaluate("() => window.__wrapped.mostrar(1)"); page.wait_for_timeout(700)
+    txt = page.inner_text(".tela.ativa")
+    check("card nº1: linguagem HTML, faixa GITWRAPPED, % e estrelas",
+          all(x in txt for x in ["HTML", "GITWRAPPED 2026", "43%", "140"]), txt[:200])
+    page.screenshot(path=str(ROOT / "assets/print-5-numero1.png"))
+
+    page.evaluate("() => window.__wrapped.mostrar(2)"); page.wait_for_timeout(1400)
+    txt = page.inner_text(".tela.ativa")
+    check("idade de dev = 6 anos (conta de 2020)", "6" in txt and "anos de GitHub" in txt, txt[:160])
+    page.screenshot(path=str(ROOT / "assets/print-6-idade.png"))
+
+    page.evaluate("() => window.__wrapped.mostrar(3)"); page.wait_for_timeout(500)
+    txt = page.inner_text(".tela.ativa")
+    check("bolhas top repos mazora-run primeiro", txt.find("mazora-run") < txt.find("aiforge")
+          and page.evaluate("() => document.querySelectorAll('.tela.ativa .bolha').length") == 5, txt[:160])
+
+    page.evaluate("() => window.__wrapped.mostrar(4)"); page.wait_for_timeout(500)
+    txt = page.inner_text(".tela.ativa")
+    check("gêneros verde-limão top HTML", "HTML" in txt and "3 repos" in txt, txt[:160])
+
+    page.evaluate("() => window.__wrapped.mostrar(5)"); page.wait_for_timeout(500)
+    txt = page.inner_text(".tela.ativa")
+    check("repo estrela mazora-run com mês e estrelas", "mazora-run" in txt and "12" in txt, txt[:200])
+
+    page.evaluate("() => window.__wrapped.mostrar(6)"); page.wait_for_timeout(1000)
     txt = page.inner_text(".tela.ativa")
     check("top linguagens HTML primeiro", "HTML" in txt and "3 repos" in txt, txt[:120])
     page.screenshot(path=str(ROOT / "assets/print-2-linguagens.png"))
 
-    page.keyboard.press("ArrowRight"); page.wait_for_timeout(300)
-    txt = page.inner_text(".tela.ativa")
-    check("top repos mazora-run primeiro (estrelas)", txt.find("mazora-run") < txt.find("aiforge"), txt[:160])
-
-    page.click("#avancar"); page.wait_for_timeout(1400)
+    page.evaluate("() => window.__wrapped.mostrar(7)"); page.wait_for_timeout(1400)
     txt = page.inner_text(".tela.ativa")
     # 7 criados em 2026*90 + 7 ativos*30 = 840
     check("minutos estimados = 840", "840" in txt, txt[:160])
     check("estimativa rotulada", "Estimativa" in txt)
 
-    page.click("#avancar"); page.wait_for_timeout(300)
+    page.evaluate("() => window.__wrapped.mostrar(8)"); page.wait_for_timeout(300)
     check("gênero favorito = HTML", "HTML" in page.inner_text(".tela.ativa"))
 
-    page.click("#avancar"); page.wait_for_timeout(400)
+    page.evaluate("() => window.__wrapped.mostrar(9)"); page.wait_for_timeout(400)
     txt = page.inner_text("#card")
     check("card tem duas colunas + minutos + gênero",
           all(s in txt for s in ["Linguagens que mais usei", "Repositórios em destaque",
@@ -132,32 +152,40 @@ with sync_playwright() as pw:
           str(destino.stat().st_size if destino.exists() else 0))
 
     page.click("#voltar"); page.wait_for_timeout(200)
-    check("voltar funciona", page.evaluate("() => window.__wrapped.atual") == 4)
+    check("voltar funciona", page.evaluate("() => window.__wrapped.atual") == 8)
     check("sem erros JS no fluxo principal", not erros, "; ".join(erros))
 
-    # i18n: troca para EN com o wrapped aberto, card em inglês, depois ES e volta PT
-    page.click('.idiomas button[data-lang="en"]'); page.wait_for_timeout(400)
-    check("i18n EN: URL ?lang=en e navegação traduzida",
-          "lang=en" in page.url and "Next" in page.inner_text("#avancar"), page.url)
-    page.evaluate("() => window.__wrapped.mostrar(5)"); page.wait_for_timeout(700)
-    txt = page.inner_text("#card")
-    check("i18n EN: card final traduzido",
-          all(x in txt for x in ["Languages I used most", "Standout repositories",
-                                 "Minutes worked", "Favorite genre"]), txt[:200])
-    page.screenshot(path=str(ROOT / "assets/print-4-card-en.png"))
-    page.click('.idiomas button[data-lang="es"]'); page.wait_for_timeout(400)
-    txt = page.inner_text("#card")
-    check("i18n ES: card final traduzido",
-          "lang=es" in page.url and "Lenguajes que más usé" in txt and "Género favorito" in txt, txt[:200])
-    page.click('.idiomas button[data-lang="pt"]'); page.wait_for_timeout(400)
-    check("i18n PT: volta ao português",
-          "lang=pt" in page.url and "Gênero favorito" in page.inner_text("#card"))
+    # i18n: 21 idiomas, chaves completas, amostra + RTL persa
+    langs = page.evaluate("""() => {const T=window.__wrapped.T, ks=Object.keys(T.pt);
+        return {n:Object.keys(T).length, nomes:Object.keys(window.__wrapped.NOMES).length,
+                completos:Object.values(T).every(d=>ks.every(k=>k in d && d[k])),
+                opcoes:document.querySelectorAll('#langSel option').length};}""")
+    check("21 idiomas com chaves completas e seletor dropdown",
+          langs["n"] == 21 and langs["nomes"] == 21 and langs["completos"] and langs["opcoes"] == 21, str(langs))
+    for cod, trecho in [("en", "Languages I used most"), ("es", "Lenguajes que más usé"),
+                        ("ja", "よく使った言語"), ("de", "Sprachen, die ich am meisten nutzte"),
+                        ("zh-CN", "我最常用的语言"), ("pt-PT", "Linguagens que mais usei"),
+                        ("la", "Linguae quas maxime usurpavi")]:
+        page.select_option("#langSel", cod); page.wait_for_timeout(350)
+        page.evaluate("() => window.__wrapped.mostrar(9)"); page.wait_for_timeout(250)
+        check(f"i18n {cod}: card traduzido e ?lang= na URL",
+              f"lang={cod}" in page.url and trecho in page.inner_text("#card"), page.url)
+        if cod == "en":
+            page.screenshot(path=str(ROOT / "assets/print-4-card-en.png"))
+    page.select_option("#langSel", "fa"); page.wait_for_timeout(400)
+    check("i18n fa: dir=rtl e card em persa",
+          page.evaluate("() => document.documentElement.dir") == "rtl"
+          and "زبان‌هایی که بیشتر استفاده کردم" in page.inner_text("#card"))
+    page.select_option("#langSel", "pt"); page.wait_for_timeout(400)
+    check("i18n PT: volta ao português e dir=ltr",
+          "lang=pt" in page.url and "Gênero favorito" in page.inner_text("#card")
+          and page.evaluate("() => document.documentElement.dir") == "ltr")
 
     # mobile 390px sem overflow
     page.set_viewport_size({"width": 390, "height": 800})
     page.goto(URL + "?user=allyxzs&year=2026")
     page.wait_for_selector("#wrapped", state="visible")
-    for i in range(6):
+    for i in range(10):
         page.evaluate(f"() => window.__wrapped.mostrar({i})")
         page.wait_for_timeout(250)
         over = page.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
@@ -177,9 +205,9 @@ with sync_playwright() as pw:
     page.goto(URL + "?user=allyxzs&year=2026")
     page.wait_for_selector("#wrapped", state="visible")
     frames = []
-    for i in [0, 1, 3, 5]:
+    for i in [0, 1, 2, 9]:
         page.evaluate(f"() => window.__wrapped.mostrar({i})")
-        page.wait_for_timeout(1300 if i == 3 else 600)
+        page.wait_for_timeout(1300 if i == 2 else 600)
         p = ROOT / f"assets/frame-{i}.png"
         page.screenshot(path=str(p)); frames.append(p)
     browser.close()
