@@ -1,6 +1,6 @@
-# 🎁 GitWrapped 1.2.0
+# 🎁 GitWrapped 1.2.1
 
-![versão](https://img.shields.io/badge/vers%C3%A3o-1.2.0-f2a0a5)
+![versão](https://img.shields.io/badge/vers%C3%A3o-1.2.1-f2a0a5)
 ![idioma](https://img.shields.io/badge/idioma-pt--BR-f2a0a5)
 ![dependências](https://img.shields.io/badge/depend%C3%AAncias-zero-f2a0a5)
 ![CI](https://github.com/allyxzs/gitwrapped/actions/workflows/ci.yml/badge.svg)
@@ -43,6 +43,7 @@ Tudo roda no navegador, em um único `index.html` sem dependências. Os dados v�
 
 - Linguagens: contadas pela linguagem principal dos repositórios com push no ano escolhido
 - Repositórios em destaque: ordenados por estrelas, depois tamanho, entre os ativos no ano
+- Forks de projetos de terceiros ficam fora dos rankings, das linguagens, dos contadores e dos minutos estimados — eles entram só no total de repositórios públicos analisados na capa (se todos os repositórios forem forks, eles são usados para o Wrapped não ficar vazio)
 - São analisados até 300 repositórios públicos (3 páginas da API), dos mais recentes para os antigos
 
 ## ⚠️ Limites honestos
@@ -54,7 +55,7 @@ Tudo roda no navegador, em um único `index.html` sem dependências. Os dados v�
 
 ## 🧪 Verificação
 
-`verify.py` roda 44 checks em Chrome headless com a API do GitHub mockada por fixtures realistas: formulário, geração das 10 telas, card nº 1, idade de dev, bolhas, gêneros, repo estrela, contadores, card, download em PNG, URL compartilhável, 21 idiomas com chaves completas (amostra + RTL do persa), sem overflow a 390px, usuário inexistente e rate limit tratados. A API real também foi conferida separadamente.
+`verify.py` roda 45 checks em Chrome headless com a API do GitHub mockada por fixtures realistas: formulário, geração das 10 telas, card nº 1, idade de dev, bolhas, gêneros, repo estrela, contadores, card, download em PNG, URL compartilhável, 21 idiomas com chaves completas (amostra + RTL do persa), fork de terceiro fora dos rankings e dos contadores, sem overflow a 390px, usuário inexistente e rate limit tratados. A API real também foi conferida separadamente.
 
 Feito no Brasil 🇧🇷 💜
 
