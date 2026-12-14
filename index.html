@@ -318,14 +318,17 @@ async function coletar(user){
 function estatisticas(perfil,repos,ano){
   const doAno=r=>r.created_at&&r.created_at.startsWith(ano+"-");
   const ativo=r=>r.pushed_at&&r.pushed_at.startsWith(ano+"-");
-  const criados=repos.filter(doAno),ativos=repos.filter(ativo);
-  const base=ativos.length?ativos:repos;
+  /* forks de PRs recentes nao sao obra do usuario: fora de rankings, linguagens e contadores */
+  const proprios=repos.filter(r=>!r.fork);
+  const universo=proprios.length?proprios:repos;
+  const criados=universo.filter(doAno),ativos=universo.filter(ativo);
+  const base=ativos.length?ativos:universo;
   const langs={};
   base.forEach(r=>{if(r.language)langs[r.language]=(langs[r.language]||0)+1;});
   const topLangs=Object.entries(langs).sort((a,b)=>b[1]-a[1]).slice(0,5);
   const topRepos=[...base].sort((a,b)=>(b.stargazers_count-a.stargazers_count)||(b.size-a.size)).slice(0,5);
-  const estrelas=repos.reduce((s,r)=>s+(r.stargazers_count||0),0);
-  const forks=repos.reduce((s,r)=>s+(r.forks_count||0),0);
+  const estrelas=universo.reduce((s,r)=>s+(r.stargazers_count||0),0);
+  const forks=universo.reduce((s,r)=>s+(r.forks_count||0),0);
   /* estimativa honesta: 90min por repo criado no ano + 30min por repo com push no ano */
   const minutos=criados.length*90+ativos.length*30;
   const genero=topLangs.length?topLangs[0][0]:null;
