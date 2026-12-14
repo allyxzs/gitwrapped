@@ -43,6 +43,8 @@ REPOS = [
      "created_at": "2026-12-05T10:00:00Z", "pushed_at": "2026-12-05T11:00:00Z"},
     {"name": "agente-py", "language": "Python", "stargazers_count": 3, "forks_count": 0, "size": 400,
      "created_at": "2026-10-01T10:00:00Z", "pushed_at": "2026-12-01T11:00:00Z"},
+    {"name": "virtualenv", "language": "Python", "stargazers_count": 999, "forks_count": 99, "size": 99999,
+     "fork": True, "created_at": "2026-12-13T10:00:00Z", "pushed_at": "2026-12-13T11:00:00Z"},
     {"name": "velho", "language": "Python", "stargazers_count": 99, "forks_count": 9, "size": 5000,
      "created_at": "2024-01-01T10:00:00Z", "pushed_at": "2024-06-01T11:00:00Z"},
 ]
@@ -104,6 +106,7 @@ with sync_playwright() as pw:
 
     page.evaluate("() => window.__wrapped.mostrar(3)"); page.wait_for_timeout(500)
     txt = page.inner_text(".tela.ativa")
+    check("fork virtualenv fora das bolhas e do ranking", "virtualenv" not in txt, txt[:160])
     check("bolhas top repos mazora-run primeiro", txt.find("mazora-run") < txt.find("aiforge")
           and page.evaluate("() => document.querySelectorAll('.tela.ativa .bolha').length") == 5, txt[:160])
 
